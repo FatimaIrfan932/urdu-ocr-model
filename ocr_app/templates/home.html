@@ -1,0 +1,115 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<title>اردو OCR - یونیورسٹی آف نارووال</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu&display=swap" rel="stylesheet">
+<link href="https://fonts.cdnfonts.com/css/nafees-nastaliq" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:'Nafees Nastaliq','Noto Nastaliq Urdu',sans-serif;background:#f2f2f2;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+button{font-family:'Nafees Nastaliq',sans-serif;cursor:pointer;border:none;border-radius:50%;width:38px;height:38px;font-size:18px;display:inline-flex;align-items:center;justify-content:center;background:#0b6e2f;color:white}
+.btn-white{background:white;color:#0b6e2f;border:2px solid #0b6e2f}
+.btn-big{width:44px;height:44px;font-size:20px}
+.header{background:#0b6e2f;color:white;display:flex;align-items:center;padding:5px 15px;gap:10px;height:68px;flex-shrink:0}
+.header img{width:48px;height:48px;background:white;border-radius:8px;padding:2px}
+.ocr-logo{width:58px;height:58px;background:white;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;border:3px solid #ffcc00;flex-shrink:0}
+.ocr-logo span:first-child{color:#0b6e2f;font-size:22px;font-weight:bold}
+.ocr-logo span:last-child{color:#0b6e2f;font-size:10px;font-weight:bold}
+.header h1{margin:0;font-size:20px;line-height:1.2}
+.header p{margin:0;font-size:13px}
+.layout{flex:1;display:flex;gap:10px;padding:10px;overflow:hidden}
+.sidebar{width:200px;background:white;border:2px solid #0b6e2f;border-radius:12px;padding:12px;flex-shrink:0;text-align:center}
+.sir-name{font-size:18px;font-weight:bold;color:#222;margin:5px 0;background:none !important;padding:0 !important}
+.sidebar h3{background:#0b6e2f;color:white;padding:4px;border-radius:6px;font-size:15px;margin:10px 0 6px 0}
+.sidebar p{margin:4px 0;font-size:15px;background:#eaf7ee;padding:4px;border-radius:5px}
+.main-area{flex:1;background:white;border:2px solid #0b6e2f;border-radius:12px;padding:10px;display:flex;flex-direction:column;overflow:hidden}
+.main-area h2{margin:0;font-size:20px;text-align:center}
+.controls{display:flex;justify-content:center;gap:8px;align-items:center;margin:8px 0}
+.main{display:flex;gap:10px;flex:1;overflow:hidden}
+.box{flex:1;border:2px dashed #0b6e2f;border-radius:10px;padding:8px;position:relative;overflow:hidden;background:#fafafa;display:flex;flex-direction:column}
+.box h3{margin:0 0 4px 0;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.box img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+textarea{flex:1;width:100%;border:1px solid #ccc;border-radius:8px;outline:none;font-family:'Nafees Nastaliq','Noto Nastaliq Urdu',sans-serif;font-size:19px;line-height:2;text-align:right;padding:6px;background:#eaf7ee;resize:none}
+.footer{background:#0b6e2f;color:white;text-align:center;padding:4px;font-size:13px;flex-shrink:0}
+.scan-line{position:absolute;left:0;right:0;height:4px;background:red;box-shadow:0 0 15px red;display:none;animation:scan 1.2s infinite;z-index:10}
+@keyframes scan{0%{top:0}50%{top:95%}100%{top:0}}
+#loading{display:none;color:#0b6e2f;font-size:15px;text-align:center}
+.dropdown{display:none;position:absolute;top:100%;right:0;background:white;border:2px solid #0b6e2f;border-radius:8px;min-width:130px;z-index:20;overflow:hidden}
+.dropdown button{width:100%;border-radius:0;height:auto;padding:7px;font-size:14px;background:white;color:#0b6e2f;border:none}
+.dropdown button:hover{background:#eaf7ee}
+</style>
+</head>
+<body>
+
+<div class="header">
+<img src="{% static 'logo.png' %}">
+<div class="ocr-logo"><span>اردو</span><span>OCR</span></div>
+<div><h1>یونیورسٹی آف نارووال</h1><p>اردو او سی آر سسٹم</p></div>
+</div>
+
+<div class="layout">
+<div class="sidebar">
+<p class="sir-name">Sir Z</p>
+<p style="background:white">ML</p>
+<h3>گروپ ممبرز</h3>
+<p>فاطمہ عرفان</p>
+<p>بسمہ انجم</p>
+<p>ثمرین صابر</p>
+</div>
+
+<div class="main-area">
+<h2>اردو تصویر سے متن نکالیں</h2>
+<form method="POST" enctype="multipart/form-data" id="ocrForm" style="display:flex;flex-direction:column;flex:1;overflow:hidden">
+{% csrf_token %}
+<div class="controls">
+<input type="file" name="image" id="imgInput" accept="image/*" required onchange="previewImage(event)" style="font-size:13px">
+<button type="submit" class="btn-big" title="متن نکالیں">🔍</button>
+<button type="button" title="کاپی کریں" onclick="copyText()">📋</button>
+<div style="position:relative">
+<button type="button" title="ڈاؤن لوڈ" onclick="toggleDownload()">⬇️</button>
+<div class="dropdown" id="downloadMenu">
+<button type="button" onclick="downloadTXT()">📄 ٹی ایکس ٹی</button>
+<button type="button" onclick="downloadPDF()">📕 پی ڈی ایف</button>
+<button type="button" onclick="downloadWord()">📘 ورڈ</button>
+</div>
+</div>
+<button type="button" class="btn-white" title="صاف کریں" onclick="clearAll()">🗑️</button>
+</div>
+
+<div class="main">
+<div class="box">
+<h3>🖼️ منتخب تصویر</h3>
+{% if image_url %}<img id="savedImg" src="{{ image_url }}">{% endif %}
+<p id="noImgText" style="font-size:14px;text-align:center;{% if image_url %}display:none{% endif %}">یہاں آپ کی تصویر نظر آئے گی</p>
+<img id="preview" style="display:none">
+<div class="scan-line" id="scanLine"></div>
+<p id="loading">اسکین ہو رہا ہے...</p>
+</div>
+
+<div class="box">
+<h3>📝 تبدیل شدہ متن</h3>
+<textarea id="ocrText" placeholder="یہاں متن آئے گا، آپ اسے ایڈٹ بھی کر سکتے ہیں">{% if text %}{{ text }}{% endif %}</textarea>
+<p id="copyMsg" style="color:green;display:none;margin:2px;font-size:14px;text-align:center">کاپی ہو گیا!</p>
+</div>
+</div>
+</form>
+</div>
+</div>
+
+<div class="footer">© 2026 یونیورسٹی آف نارووال | Sir Z | ML | فاطمہ عرفان، بسمہ انجم، ثمرین صابر</div>
+
+<script>
+function previewImage(e){var img=document.getElementById("preview");img.src=URL.createObjectURL(e.target.files[0]);img.style.display="block";document.getElementById("noImgText").style.display="none";var old=document.getElementById("savedImg");if(old) old.style.display="none";}
+function copyText(){var t=document.getElementById("ocrText");t.select();navigator.clipboard.writeText(t.value).then(()=>{document.getElementById("copyMsg").style.display="block";setTimeout(()=>{document.getElementById("copyMsg").style.display="none"},2000);});}
+function clearAll(){document.getElementById("ocrText").value="";document.getElementById("preview").style.display="none";var old=document.getElementById("savedImg");if(old) old.style.display="none";document.getElementById("noImgText").style.display="block";document.getElementById("imgInput").value="";}
+document.getElementById("ocrForm").addEventListener("submit",()=>{document.getElementById("scanLine").style.display="block";document.getElementById("loading").style.display="block";});
+function toggleDownload(){var m=document.getElementById("downloadMenu");m.style.display=m.style.display==="block"?"none":"block";}
+function getText(){return document.getElementById("ocrText").value;}
+function downloadTXT(){var b=new Blob([getText()],{type:"text/plain;charset=utf-8"});var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="urdu-text.txt";a.click();toggleDownload();}
+function downloadWord(){var b=new Blob(["\ufeff"+getText()],{type:"application/msword"});var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="urdu-text.doc";a.click();toggleDownload();}
+function downloadPDF(){var doc=new window.jspdf.jsPDF();doc.text("Urdu OCR - University of Narowal",10,10);doc.save("urdu-text.pdf");toggleDownload();}
+</script>
+</body>
+</html>
